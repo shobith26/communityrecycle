@@ -1,0 +1,18 @@
+{
+  "name": "Recycling Hub",
+  "short_name": "Recycle Hub",
+  "description": "Book recycling pickups and follow their progress.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f6f2",
+  "theme_color": "#056c67",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
