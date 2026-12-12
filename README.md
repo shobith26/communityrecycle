@@ -1,4 +1,6 @@
-# Recycling Hub
+# cmd
+
+## Recycling Hub
 
 Recycling Hub is a Vite web app with Supabase authentication and shared Postgres storage. Recycler access requires project-owner approval.
 
