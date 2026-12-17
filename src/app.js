@@ -6,7 +6,27 @@ import { Geolocation } from "@capacitor/geolocation";
 const $ = id => document.getElementById(id);
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
-const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
+const tabAuthStorage = {
+  getItem(key) {
+    return window.sessionStorage.getItem(key);
+  },
+  setItem(key, value) {
+    window.sessionStorage.setItem(key, value);
+  },
+  removeItem(key) {
+    window.sessionStorage.removeItem(key);
+  }
+};
+const supabase = supabaseUrl && supabaseKey
+  ? createClient(supabaseUrl, supabaseKey, {
+      auth: {
+        storage: tabAuthStorage,
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true
+      }
+    })
+  : null;
 const edgeFunctionBase = "/functions/v1/community-recycle/";
 const hostedOnEdgeFunction = window.location.pathname.startsWith("/functions/v1/community-recycle");
 const hostedRedirectUrl = new URL("./", window.location.href).href;
