@@ -51,6 +51,22 @@ npm run dist:win
 
 The NSIS installer is written to `release/`. The public anon/publishable key is included in the client build by design; RLS is the security boundary. The service-role key must never be used here.
 
+## Supabase Edge Function hosting
+
+The production web build can be served by the `community-recycle` Edge Function:
+
+```powershell
+npm install
+npm run build
+npx supabase login
+npx supabase link --project-ref <project-ref>
+npx supabase functions deploy community-recycle --no-verify-jwt --use-api
+```
+
+Open `https://<project-ref>.supabase.co/functions/v1/community-recycle/`. Add that URL and `https://<project-ref>.supabase.co/functions/v1/community-recycle/*` to Supabase Authentication redirect URLs so email confirmation and password recovery return to the app.
+
+Deploying requires a Supabase access token with Edge Function write permission. The Edge Function serves only the compiled public app assets; never deploy a `service_role` key or database password.
+
 ## Android app
 
 Install Android Studio with its Android SDK and bundled Java Development Kit, then sync the web app into the native project:

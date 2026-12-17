@@ -7,9 +7,13 @@ const $ = id => document.getElementById(id);
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
 const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
+const edgeFunctionBase = "/functions/v1/community-recycle/";
+const hostedOnEdgeFunction = window.location.pathname.startsWith("/functions/v1/community-recycle");
 const authRedirectUrl = Capacitor.isNativePlatform()
   ? "com.bedside.recyclinghub://auth/callback"
-  : window.location.origin;
+  : hostedOnEdgeFunction
+    ? `${window.location.origin}${edgeFunctionBase}`
+    : window.location.origin;
 const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, character => ({
   "&": "&amp;",
   "<": "&lt;",
