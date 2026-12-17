@@ -47,7 +47,7 @@ npx supabase link --project-ref <project-ref>
 npx supabase functions deploy community-recycle --no-verify-jwt --use-api
 ```
 
-Open `https://<project-ref>.supabase.co/functions/v1/community-recycle/`. Add that URL and `https://<project-ref>.supabase.co/functions/v1/community-recycle/*` to Supabase Authentication redirect URLs so email confirmation and password recovery return to the app.
+Open `https://<project-ref>.supabase.co/functions/v1/community-recycle/`. Add that URL and `https://<project-ref>.supabase.co/functions/v1/community-recycle/*` to Supabase Authentication redirect URLs so password recovery returns to the app.
 
 Deploying requires a Supabase access token with Edge Function write permission. The Edge Function serves only the compiled public app assets; never deploy a `service_role` key or database password.
 
@@ -62,4 +62,4 @@ npm run android:sync
 
 Open the native project in Android Studio with `npm run android:open`. To create a debug APK with the Android SDK and Java installed, run `npm run android:apk`; the APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. To install and launch on a connected Android device or emulator, run `npm run android:run`.
 
-The Android app uses the `com.bedside.recyclinghub://auth/callback` deep link for email confirmation and password recovery. Add that exact URL to Supabase **Authentication → URL Configuration → Redirect URLs**. The app requests Android location permission only when the user chooses to share their location.
+The Android app uses the `com.bedside.recyclinghub://auth/callback` deep link for password recovery and Auth redirects. Add that exact URL to Supabase **Authentication → URL Configuration → Redirect URLs**. The app requests Android location permission only when the user chooses to share their location.

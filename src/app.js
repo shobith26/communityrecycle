@@ -9,11 +9,12 @@ const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
 const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
 const edgeFunctionBase = "/functions/v1/community-recycle/";
 const hostedOnEdgeFunction = window.location.pathname.startsWith("/functions/v1/community-recycle");
+const hostedRedirectUrl = new URL("./", window.location.href).href;
 const authRedirectUrl = Capacitor.isNativePlatform()
   ? "com.bedside.recyclinghub://auth/callback"
   : hostedOnEdgeFunction
     ? `${window.location.origin}${edgeFunctionBase}`
-    : window.location.origin;
+    : hostedRedirectUrl;
 const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, character => ({
   "&": "&amp;",
   "<": "&lt;",
@@ -441,7 +442,7 @@ async function loadProfile(user, requiredRole = null) {
       const { error: signOutError } = await supabase.auth.signOut();
       if (signOutError) throw signOutError;
       throw new Error(
-        "Your account is missing its Recycling Hub profile. Ask the project owner to apply all Supabase migrations in filename order, including 202611300003_backfill_missing_profiles.sql, then sign in again."
+        "Your account is missing its Recycling Hub profile. Sign out and sign in again, or contact the project owner for account repair."
       );
     }
     if (requiredRole && profile.role !== requiredRole) {
