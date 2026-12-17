@@ -92,7 +92,7 @@ function setAuthMode(mode) {
   $("authModeSwitch").classList.toggle("hidden", isPasswordReset);
   $("loginEmailField").classList.toggle("hidden", isPasswordReset);
   $("loginHeading").textContent = isSignUp
-    ? isRecyclerApplication ? "Recycler application" : "Create account"
+    ? isRecyclerApplication ? "Create recycler account" : "Create account"
     : isRecyclerSignIn ? "Recycler login" : isPasswordReset ? "Reset password" : "User login";
   $("signInModeBtn").classList.toggle("active", !isSignUp && !isPasswordReset && !isRecyclerSignIn);
   $("recyclerSignInModeBtn").classList.toggle("active", isRecyclerSignIn);
@@ -115,20 +115,20 @@ function setAuthMode(mode) {
   $("loginEmail").required = !isPasswordReset;
   $("loginPassword").autocomplete = isSignUp ? "new-password" : "current-password";
   $("authSubmitBtn").textContent = isSignUp
-    ? isRecyclerApplication ? "Submit recycler application" : "Create user account"
+    ? isRecyclerApplication ? "Create recycler account" : "Create user account"
     : isPasswordReset ? "Update password" : "Sign in";
   $("authModeHint").textContent = isPasswordReset
     ? "Choose a new password for your account."
     : isSignUp
     ? isRecyclerApplication
-      ? "Create an account and submit your recycler details for project-owner approval."
+      ? "Create a recycler account and start using recycler tools immediately."
       : "Create a user account with your email and password."
     : isRecyclerSignIn
-      ? "Sign in with an approved recycler account."
+      ? "Sign in with a recycler account."
       : "Sign in to your user account.";
   $("authAccountNote").textContent = isSignUp && isRecyclerApplication
-    ? "Recycler access is granted only after project-owner approval."
-    : "Recycler account requests are reviewed by the project owner before recycler tools are enabled. Install from your browser’s menu.";
+    ? "Recycler accounts receive recycler access immediately."
+    : "Recycler accounts receive recycler access immediately. Install from your browser’s menu.";
   $("forgotPasswordBtn").classList.toggle("hidden", isSignUp || isPasswordReset);
   $("loginPassword").placeholder = isPasswordReset || isSignUp ? "At least 8 characters" : "Your password";
   hideBox("loginError");
@@ -446,25 +446,8 @@ async function loadProfile(user, requiredRole = null) {
     }
     if (requiredRole && profile.role !== requiredRole) {
       let message = requiredRole === "recycler"
-        ? "This account does not have approved recycler access. Submit a recycler application or sign in as a user."
+        ? "This account is not registered as a recycler. Sign in as a user."
         : "This account is registered as a recycler. Use Recycler login instead.";
-
-      if (requiredRole === "recycler" && user.user_metadata?.account_type === "recycler") {
-        const { data: application, error: applicationError } = await supabase
-          .from("recycler_applications")
-          .select("status")
-          .eq("user_id", user.id)
-          .maybeSingle();
-        if (applicationError) {
-          message = "Recycler applications are not available yet. Ask the project owner to apply the latest database migration.";
-        } else if (application?.status === "pending") {
-          message = "Your recycler application is waiting for project-owner approval.";
-        } else if (application?.status === "rejected") {
-          message = "Your recycler application was not approved. Contact the project owner for details.";
-        } else if (application?.status === "approved") {
-          message = "Your application is approved, but recycler access has not been enabled yet. Contact the project owner.";
-        }
-      }
 
       const { error: signOutError } = await supabase.auth.signOut();
       if (signOutError) throw signOutError;
@@ -727,8 +710,8 @@ async function submitAuth(event) {
         showBox(
           "loginSuccess",
           data.session
-            ? "Recycler application submitted. Recycler tools will be available after project-owner approval."
-            : "Recycler application submitted. Confirm your email if requested; recycler tools will be available after project-owner approval."
+            ? "Recycler account created. Recycler tools are available now."
+            : "Recycler account created. Confirm your email if requested; recycler tools will be available after sign-in."
         );
         return;
       }

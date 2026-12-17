@@ -1,6 +1,6 @@
 # Recycling Hub setup
 
-The app requires Supabase Auth and Postgres for accounts and shared data. There is no local demo or client-side role switch. Users must sign in; recycler tools require project-owner approval.
+The app requires Supabase Auth and Postgres for accounts and shared data. There is no local demo or client-side role switch. Users must sign in; recycler accounts receive recycler access immediately.
 
 ## Configure Supabase
 
@@ -12,25 +12,9 @@ The app requires Supabase Auth and Postgres for accounts and shared data. There 
 4. Never put a `service_role` key, database password, or other server secret in the app or `.env.local`.
 5. In **Authentication → URL Configuration**, allow the web dev URL `http://127.0.0.1:5173/**`, desktop app URL `http://127.0.0.1:4318/**`, Android callback `com.bedside.recyclinghub://auth/callback`, and your eventual hosted app URL. These are used for email confirmation and password recovery.
 
-The create-account form offers **User** or **Recycler**. Recycler registration collects an organization name, recycler type, service area, and contact phone, and submits an application. Every new profile is created with the `user` role; the submitted account type is only an application request, never authorization. Recycler tools stay unavailable until the project owner approves the application and promotes the profile. Rates are intentionally blank until a recycler enters current rates; do not treat them as guaranteed offers.
+The create-account form offers **User** or **Recycler**. Recycler registration collects an organization name, recycler type, service area, and contact phone. The signup trigger assigns the `recycler` role immediately and records the application as approved. Rates are intentionally blank until a recycler enters current rates; do not treat them as guaranteed offers.
 
-To approve an application, sign up the recycler and then run this as the project owner in the SQL Editor:
-
-```sql
-update public.profiles
-set role = 'recycler'
-where id = (
-  select id from auth.users where email = 'recycler@example.com'
-);
-
-update public.recycler_applications
-set status = 'approved', reviewed_at = now()
-where user_id = (
-  select id from auth.users where email = 'recycler@example.com'
-);
-```
-
-The applicant can then sign in using **Recycler login**. Pending or rejected applicants receive a status message and cannot access recycler tools. Email confirmation behavior is configured in Supabase Authentication settings; the client does not bypass it.
+Recycler applicants can sign in using **Recycler login** immediately after account creation or email confirmation, according to the project's Supabase email-confirmation settings.
 
 Row Level Security is enabled for every application table. It restricts user records to their owner and gives recycler permissions through the protected profile role. Do not disable RLS.
 
