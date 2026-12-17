@@ -10,11 +10,11 @@ The app requires Supabase Auth and Postgres for accounts and shared data. There 
    - `VITE_SUPABASE_URL` to the project's URL.
    - `VITE_SUPABASE_ANON_KEY` to its publishable/anon key.
 4. Never put a `service_role` key, database password, or other server secret in the app or `.env.local`.
-5. In **Authentication → URL Configuration**, allow the web dev URL `http://127.0.0.1:5173/**`, desktop app URL `http://127.0.0.1:4318/**`, Android callback `com.bedside.recyclinghub://auth/callback`, and your eventual hosted app URL. These are used for email confirmation and password recovery.
+5. In **Authentication → URL Configuration**, allow the web dev URL `http://127.0.0.1:5173/**`, desktop app URL `http://127.0.0.1:4318/**`, Android callback `com.bedside.recyclinghub://auth/callback`, and your eventual hosted app URL. These are used for password recovery and Auth redirects.
 
 The create-account form offers **User** or **Recycler**. Recycler registration collects an organization name, recycler type, service area, and contact phone. The signup trigger assigns the `recycler` role immediately and records the application as approved. Rates are intentionally blank until a recycler enters current rates; do not treat them as guaranteed offers.
 
-Recycler applicants can sign in using **Recycler login** immediately after account creation or email confirmation, according to the project's Supabase email-confirmation settings.
+Recycler applicants can sign in using **Recycler login** immediately after account creation. Email confirmation is disabled for the project configuration so signup can proceed without a confirmation email.
 
 Row Level Security is enabled for every application table. It restricts user records to their owner and gives recycler permissions through the protected profile role. Do not disable RLS.
 

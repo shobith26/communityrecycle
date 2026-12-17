@@ -702,17 +702,13 @@ async function submitAuth(event) {
 
       if (signUpAccountType === "recycler") {
         if (data.session) {
-          const { error: signOutError } = await supabase.auth.signOut();
-          if (signOutError) throw signOutError;
+          await loadProfile(data.user);
+          showBox("loginSuccess", "Recycler account created. Recycler tools are available now.");
+        } else {
+          $("loginForm").reset();
+          setAuthMode("signin");
+          showBox("loginSuccess", "Recycler account created. Sign in to continue.");
         }
-        $("loginForm").reset();
-        setAuthMode("recycler");
-        showBox(
-          "loginSuccess",
-          data.session
-            ? "Recycler account created. Recycler tools are available now."
-            : "Recycler account created. Confirm your email if requested; recycler tools will be available after sign-in."
-        );
         return;
       }
 
@@ -721,7 +717,7 @@ async function submitAuth(event) {
       } else {
         $("loginForm").reset();
         setAuthMode("signin");
-        showBox("loginSuccess", "Account created. Check your email to confirm the address, then sign in.");
+        showBox("loginSuccess", "Account created. Sign in to continue.");
       }
       return;
     }
