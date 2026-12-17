@@ -10,7 +10,7 @@ The app requires Supabase Auth and Postgres for accounts and shared data. There 
    - `VITE_SUPABASE_URL` to the project's URL.
    - `VITE_SUPABASE_ANON_KEY` to its publishable/anon key.
 4. Never put a `service_role` key, database password, or other server secret in the app or `.env.local`.
-5. In **Authentication → URL Configuration**, allow the web dev URL `http://127.0.0.1:5173/**`, desktop app URL `http://127.0.0.1:4318/**`, and your eventual hosted app URL. These are used for email confirmation and password recovery.
+5. In **Authentication → URL Configuration**, allow the web dev URL `http://127.0.0.1:5173/**`, desktop app URL `http://127.0.0.1:4318/**`, Android callback `com.bedside.recyclinghub://auth/callback`, and your eventual hosted app URL. These are used for email confirmation and password recovery.
 
 The create-account form offers **User** or **Recycler**. Recycler registration collects an organization name, recycler type, service area, and contact phone, and submits an application. Every new profile is created with the `user` role; the submitted account type is only an application request, never authorization. Recycler tools stay unavailable until the project owner approves the application and promotes the profile. Rates are intentionally blank until a recycler enters current rates; do not treat them as guaranteed offers.
 
@@ -50,3 +50,16 @@ npm run dist:win
 ```
 
 The NSIS installer is written to `release/`. The public anon/publishable key is included in the client build by design; RLS is the security boundary. The service-role key must never be used here.
+
+## Android app
+
+Install Android Studio with its Android SDK and bundled Java Development Kit, then sync the web app into the native project:
+
+```powershell
+npm install
+npm run android:sync
+```
+
+Open the native project in Android Studio with `npm run android:open`. To create a debug APK with the Android SDK and Java installed, run `npm run android:apk`; the APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. To install and launch on a connected Android device or emulator, run `npm run android:run`.
+
+The Android app uses the `com.bedside.recyclinghub://auth/callback` deep link for email confirmation and password recovery. Add that exact URL to Supabase **Authentication → URL Configuration → Redirect URLs**. The app requests Android location permission only when the user chooses to share their location.

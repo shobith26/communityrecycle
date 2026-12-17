@@ -1,0 +1,8 @@
+{
+  "appId": "com.bedside.recyclinghub",
+  "appName": "Recycling Hub",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}

@@ -10,12 +10,21 @@
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
     "desktop": "npm run build && electron .",
-    "dist:win": "npm run build && electron-builder --win nsis"
+    "dist:win": "npm run build && electron-builder --win nsis",
+    "android:sync": "npm run build && cap sync android",
+    "android:open": "cap open android",
+    "android:run": "npm run build && cap run android",
+    "android:apk": "npm run build && cap sync android && cd android && gradlew assembleDebug"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/geolocation": "^9.0.0",
     "@supabase/supabase-js": "^2.57.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "electron": "^45.5.0",
     "electron-builder": "^26.0.12",
     "vite": "^7.1.7"

@@ -1,9 +1,15 @@
 import { createClient } from "@supabase/supabase-js";
+import { App } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
+import { Geolocation } from "@capacitor/geolocation";
 
 const $ = id => document.getElementById(id);
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
 const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
+const authRedirectUrl = Capacitor.isNativePlatform()
+  ? "com.bedside.recyclinghub://auth/callback"
+  : window.location.origin;
 const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, character => ({
   "&": "&amp;",
   "<": "&lt;",
@@ -551,11 +557,66 @@ function initMap() {
 }
 
 function registerServiceWorker() {
-  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  if (!Capacitor.isNativePlatform() && "serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("./sw.js").catch(error => {
       console.error("Could not register the offline app worker.", error);
     });
   }
+}
+
+async function handleNativeAuthRedirect(url) {
+  let redirect;
+  try {
+    redirect = new URL(url);
+  } catch (error) {
+    console.error("Could not parse the authentication redirect.", error);
+    return;
+  }
+  if (
+    redirect.protocol !== "com.bedside.recyclinghub:"
+    || redirect.hostname !== "auth"
+    || redirect.pathname !== "/callback"
+  ) return;
+
+  const parameters = new URLSearchParams(redirect.hash.slice(1));
+  const description = parameters.get("error_description");
+  if (description) {
+    showBox("loginError", description);
+    return;
+  }
+
+  const accessToken = parameters.get("access_token");
+  const refreshToken = parameters.get("refresh_token");
+  if (!accessToken || !refreshToken || !supabase) {
+    showBox("loginError", "The authentication link is incomplete. Request a new email and try again.");
+    return;
+  }
+
+  const isRecovery = parameters.get("type") === "recovery";
+  if (isRecovery) {
+    $("loginPage").classList.remove("hidden");
+    $("appPage").classList.add("hidden");
+    setAuthMode("reset");
+    authRequestInProgress = true;
+  }
+  try {
+    const { error } = await supabase.auth.setSession({
+      access_token: accessToken,
+      refresh_token: refreshToken
+    });
+    if (error) throw error;
+  } catch (error) {
+    showError(error, "loginError");
+  } finally {
+    if (isRecovery) authRequestInProgress = false;
+  }
+}
+
+async function initializeNativeAuthRedirects() {
+  if (!Capacitor.isNativePlatform()) return;
+  await App.addListener("appUrlOpen", ({ url }) => handleNativeAuthRedirect(url));
+  const launch = await App.getLaunchUrl();
+  if (launch?.url) await handleNativeAuthRedirect(launch.url);
 }
 
 function setInstallPromptEvents() {
@@ -646,7 +707,7 @@ async function submitAuth(event) {
         email,
         password,
         options: {
-          emailRedirectTo: window.location.origin,
+          emailRedirectTo: authRedirectUrl,
           data: userMetadata
         }
       });
@@ -709,7 +770,7 @@ async function resetPassword() {
     return;
   }
   try {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: authRedirectUrl });
     if (error) throw error;
     showBox("loginSuccess", "If this account exists, a password reset email has been sent.");
   } catch (error) {
@@ -834,27 +895,40 @@ async function sendChat() {
   }
 }
 
-function shareLocation() {
-  if (!navigator.geolocation) {
-    showBox("mapNote", "Geolocation is not supported on this device.");
-    return;
-  }
-  navigator.geolocation.getCurrentPosition(async position => {
-    try {
-      const { error } = await supabase.from("user_locations").upsert({
-        owner_id: state.user.id,
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude
-      }, { onConflict: "owner_id" });
-      if (error) throw error;
-      showBox("mapNote", "Your location was shared with recyclers for your active pickup.");
-      await refreshData();
-    } catch (error) {
-      showError(error);
+async function getCurrentCoordinates() {
+  if (Capacitor.isNativePlatform()) {
+    let permissions = await Geolocation.checkPermissions();
+    if (permissions.location !== "granted" && permissions.coarseLocation !== "granted") {
+      permissions = await Geolocation.requestPermissions();
     }
-  }, error => {
-    showBox("mapNote", `Could not read your location: ${error.message}`);
-  }, { enableHighAccuracy: true, timeout: 15000 });
+    if (permissions.location !== "granted" && permissions.coarseLocation !== "granted") {
+      throw new Error("Location permission was not granted.");
+    }
+    return Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 15000 });
+  }
+  if (!navigator.geolocation) throw new Error("Geolocation is not supported on this device.");
+  return new Promise((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(resolve, reject, {
+      enableHighAccuracy: true,
+      timeout: 15000
+    });
+  });
+}
+
+async function shareLocation() {
+  try {
+    const position = await getCurrentCoordinates();
+    const { error } = await supabase.from("user_locations").upsert({
+      owner_id: state.user.id,
+      latitude: position.coords.latitude,
+      longitude: position.coords.longitude
+    }, { onConflict: "owner_id" });
+    if (error) throw error;
+    showBox("mapNote", "Your location was shared with recyclers for your active pickup.");
+    await refreshData();
+  } catch (error) {
+    showBox("mapNote", `Could not share your location: ${error.message}`);
+  }
 }
 
 async function clearNotifications() {
@@ -965,4 +1039,5 @@ setAuthMode("signin");
 initMap();
 setInstallPromptEvents();
 registerServiceWorker();
-initializeAuth().catch(error => showError(error, "loginError"));
+Promise.all([initializeNativeAuthRedirects(), initializeAuth()])
+  .catch(error => showError(error, "loginError"));
