@@ -1025,5 +1025,8 @@ setAuthMode("signin");
 initMap();
 setInstallPromptEvents();
 registerServiceWorker();
+window.addEventListener("pageshow", event => {
+  if (event.persisted && state.user) navigateTo("dashboard");
+});
 Promise.all([initializeNativeAuthRedirects(), initializeAuth()])
   .catch(error => showError(error, "loginError"));
