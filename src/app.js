@@ -769,6 +769,8 @@ async function resetPassword() {
     return;
   }
   const email = $("loginEmail").value.trim();
+  hideBox("loginError");
+  hideBox("loginSuccess");
   if (!email) {
     showBox("loginError", "Enter your account email first.");
     return;
