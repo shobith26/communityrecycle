@@ -29,6 +29,8 @@ jobs:
           VITE_SUPABASE_URL: https://dfvycomzlmwigutdktky.supabase.co
           VITE_SUPABASE_ANON_KEY: sb_publishable_qP1s3bHQdblgWWxAQQqrog_hTF8Q7Dk
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
