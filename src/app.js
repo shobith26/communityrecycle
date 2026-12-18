@@ -6,6 +6,43 @@ import { Geolocation } from "@capacitor/geolocation";
 const $ = id => document.getElementById(id);
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
+const tabIdStorageKey = "community-recycle-tab-id";
+const tabIdChannelName = "community-recycle-tab-id-check";
+
+function createTabId() {
+  return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+async function resolveTabId() {
+  let tabId = window.opener ? null : window.sessionStorage.getItem(tabIdStorageKey);
+  if (!tabId) {
+    tabId = createTabId();
+    window.sessionStorage.setItem(tabIdStorageKey, tabId);
+  }
+
+  if (!globalThis.BroadcastChannel) return tabId;
+
+  const channel = new BroadcastChannel(tabIdChannelName);
+  let collision = false;
+  channel.addEventListener("message", event => {
+    if (event.data?.type === "hello" && event.data.tabId === tabId) {
+      channel.postMessage({ type: "present", tabId });
+    } else if (event.data?.type === "present" && event.data.tabId === tabId) {
+      collision = true;
+    }
+  });
+  channel.postMessage({ type: "hello", tabId });
+  await new Promise(resolve => setTimeout(resolve, 120));
+  channel.close();
+
+  if (collision) {
+    tabId = createTabId();
+    window.sessionStorage.setItem(tabIdStorageKey, tabId);
+  }
+  return tabId;
+}
+
+const tabId = await resolveTabId();
 const tabAuthStorage = {
   getItem(key) {
     return window.sessionStorage.getItem(key);
@@ -21,6 +58,7 @@ const supabase = supabaseUrl && supabaseKey
   ? createClient(supabaseUrl, supabaseKey, {
       auth: {
         storage: tabAuthStorage,
+        storageKey: `community-recycle-${tabId}-auth-token`,
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true
